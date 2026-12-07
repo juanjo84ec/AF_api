@@ -10,19 +10,14 @@ namespace ActivosFijos.Api.Controllers;
 
 [ApiController]
 [Route("api/clientes-api")]
-public sealed class ApiClientController(
-    ApiClientRepository repository,
-    IPasswordHasher<ApiClientResponse> passwordHasher) : ControllerBase
+public sealed class ApiClientController(ApiClientRepository repository, IPasswordHasher<ApiClientResponse> passwordHasher) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> ObtenerTodos()
     {
         var clientes = await repository.ObtenerTodosAsync();
 
-        return Ok(new ApiResponse<IReadOnlyList<ApiClientResponse>>(
-            true,
-            "Clientes de API consultados correctamente.",
-            clientes));
+        return Ok(new ApiResponse<IReadOnlyList<ApiClientResponse>>(true, "Clientes de API consultados correctamente.", clientes));
     }
 
     [HttpPost]
@@ -30,38 +25,19 @@ public sealed class ApiClientController(
     {
         var clientId = "af_" + Guid.NewGuid().ToString("N");
 
-        var secret = Convert.ToBase64String(
-                RandomNumberGenerator.GetBytes(36))
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        var secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(36)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-        var clienteParaHash = new ApiClientResponse(
-            0,
-            clientId,
-            request.Nombre,
-            request.FechaExpiracion,
-            DateTime.UtcNow,
-            request.EstadoRegistro);
+        var clienteParaHash = new ApiClientResponse(0, clientId, request.Nombre, request.FechaExpiracion, DateTime.UtcNow, request.EstadoRegistro);
 
-        var secretHash =
-            passwordHasher.HashPassword(clienteParaHash, secret);
+        var secretHash = passwordHasher.HashPassword(clienteParaHash, secret);
 
-        var creado = await repository.CrearAsync(
-            clientId,
-            secretHash,
-            request);
+        var creado = await repository.CrearAsync(clientId, secretHash, request);
 
-        return StatusCode(
-            StatusCodes.Status201Created,
-            new ApiResponse<object>(
-                true,
-                "Cliente creado. Guarda el secreto; solo se muestra una vez.",
-                new
-                {
-                    cliente = creado,
-                    clientSecret = secret
-                }));
+        return StatusCode(StatusCodes.Status201Created, new ApiResponse<object>(true, "Cliente creado. Guarda el secreto; solo se muestra una vez.", new
+        {
+            cliente = creado,
+            clientSecret = secret
+        }));
     }
 
     [HttpPut("{id:int}")]
