@@ -1,6 +1,8 @@
 ﻿using ActivosFijos.Api.Data;
 using ActivosFijos.Api.Models;
+using ActivosFijos.Api.Security;
 using AF_api.Models.Response;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ActivosFijos.Api.Controllers;
@@ -10,6 +12,7 @@ namespace ActivosFijos.Api.Controllers;
 public sealed class CampusController(CampusRepository repository) : ControllerBase
 {
     [HttpGet]
+    [Authorize(Policy = ScopePolicies.CatalogsRead)]
     public async Task<IActionResult> ObtenerTodos()
     {
         var campus = await repository.ObtenerTodosAsync();
@@ -22,6 +25,8 @@ public sealed class CampusController(CampusRepository repository) : ControllerBa
     }
 
     [HttpPost]
+    [Authorize(Policy = ScopePolicies.CatalogsWrite)]
+
     public async Task<IActionResult> Crear(CampusCreateRequest campus)
     {
         var creado = await repository.CrearAsync(campus);
@@ -56,5 +61,20 @@ public sealed class CampusController(CampusRepository repository) : ControllerBa
             "Campus actualizado correctamente.",
             actualizado
         ));
+    }
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = ScopePolicies.CatalogsWrite)]
+    public async Task<IActionResult> Eliminar(int id)
+    {
+        var eliminado = await repository.EliminarLogicoAsync(id);
+
+        if (eliminado is null)
+        {
+            return NotFound(new ApiResponse<CampusResponse>(
+                false, "No se encontró el campus.", null));
+        }
+
+        return Ok(new ApiResponse<CampusResponse>(
+            true, "Campus desactivado correctamente.", eliminado));
     }
 }

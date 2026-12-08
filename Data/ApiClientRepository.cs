@@ -115,4 +115,46 @@ public sealed class ApiClientRepository(
         return await connection.QuerySingleAsync<ApiClientResponse>(
             SelectPorIdSql, new { Id = id });
     }
+    internal async Task<ApiClientCredential?> ObtenerParaAutenticacionAsync(
+      string clientId)
+    {
+        await using var connection = connectionFactory.Create();
+
+        const string clienteSql = """
+        SELECT id_api_client AS IdApiClient,
+               client_id AS ClientId,
+               client_secret_hash AS ClientSecretHash,
+               nombre AS Nombre,
+               fecha_expiracion AS FechaExpiracion,
+               fecha_registro AS FechaRegistro,
+               estado_registro AS EstadoRegistro
+        FROM dbo.api_client
+        WHERE client_id = @ClientId
+          AND estado_registro = 'A';
+        """;
+
+        var cliente = await connection.QuerySingleOrDefaultAsync<ApiClientCredential>(
+            clienteSql, new { ClientId = clientId });
+
+        if (cliente is null)
+            return null;
+
+        const string scopesSql = """
+        SELECT s.codigo
+        FROM dbo.api_client_scope AS acs
+        INNER JOIN dbo.api_scope AS s
+            ON s.id_api_scope = acs.id_api_scope
+        WHERE acs.id_api_client = @IdApiClient
+          AND acs.estado_registro = 'A'
+          AND s.estado_registro = 'A'
+        ORDER BY s.codigo;
+        """;
+
+        var scopes = await connection.QueryAsync<string>(
+            scopesSql, new { cliente.IdApiClient });
+
+        cliente.Scopes = scopes.AsList();
+
+        return cliente;
+    }
 }

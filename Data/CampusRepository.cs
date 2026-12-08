@@ -70,4 +70,21 @@ public sealed class CampusRepository(SqlConnectionFactory connectionFactory)
                 campus.EstadoRegistro
             });
     }
+    public async Task<CampusResponse?> EliminarLogicoAsync(int id)
+    {
+        await using var connection = connectionFactory.Create();
+
+        const string sql = """
+        UPDATE dbo.campus
+        SET estado_registro = 'I'
+        OUTPUT INSERTED.id_campus AS IdCampus,
+               INSERTED.nombre AS Nombre,
+               INSERTED.fecha_registro AS FechaRegistro,
+               INSERTED.estado_registro AS EstadoRegistro
+        WHERE id_campus = @Id;
+        """;
+
+        return await connection.QuerySingleOrDefaultAsync<CampusResponse>(
+            sql, new { Id = id });
+    }
 }
